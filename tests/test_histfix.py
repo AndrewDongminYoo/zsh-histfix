@@ -1769,6 +1769,48 @@ HISTFILE=''
         self.assertEqual(self.history.read_bytes(), b"echo existing\n")
         self.assertIn(f"histfix {self.load_helper().__version__}\n", result.stdout)
 
+    def test_command_help_with_and_without_histfile_does_not_flush(self):
+        original = b"echo existing\n"
+        replace_example = "histfix replace --dry-run 'old text' 'new text'"
+        undo_example = "histfix undo --dry-run"
+        for args, examples in (
+            (("--help",), (replace_example, undo_example)),
+            (("replace", "--help"), (replace_example,)),
+            (("undo", "--help"), (undo_example,)),
+        ):
+            with self.subTest(args=args):
+                self.write(original)
+                result = self.run_zsh(
+                    """
+HISTFILE=$1
+HISTSIZE=100
+SAVEHIST=100
+fc -R "$HISTFILE"
+source "$2" || exit 90
+shift 2
+print -s -- 'echo pending'
+histfix "$@" || exit 91
+unset HISTFILE
+histfix "$@" || exit 92
+""",
+                    *args,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(self.history.read_bytes(), original)
+                help_text = " ".join(result.stdout.split())
+                for text in (
+                    "interactive zsh",
+                    "HISTFILE",
+                    "positive HISTSIZE and SAVEHIST",
+                    "append pending commands",
+                    "--dry-run or if you cancel",
+                    "only after confirmation",
+                ):
+                    self.assertIn(text, help_text)
+                for example in examples:
+                    self.assertIn(example, result.stdout)
+
     def test_version_is_a_release_number(self):
         version = self.load_helper().__version__
         self.assertRegex(

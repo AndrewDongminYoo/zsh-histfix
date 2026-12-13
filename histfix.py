@@ -26,25 +26,54 @@ SELF_COMMAND = re.compile(r"^\s*(?:noglob\s+)?histfix(?:\s|$)")
 
 
 def arguments(argv):
-    parser = argparse.ArgumentParser(prog="histfix", allow_abbrev=False)
+    help_options = {
+        "allow_abbrev": False,
+        "description": (
+            "Replace and undo require interactive zsh with HISTFILE set and\n"
+            "positive HISTSIZE and SAVEHIST. Help works without HISTFILE.\n\n"
+            "Before previewing, histfix can append pending commands to HISTFILE\n"
+            "or create it if missing. This flush can happen with --dry-run or if\n"
+            "you cancel. Replacements and undo apply only after confirmation."
+        ),
+        "formatter_class": argparse.RawDescriptionHelpFormatter,
+    }
+    preview_replace = (
+        "Preview a replacement\n  histfix replace --dry-run 'old text' 'new text'"
+    )
+    preview_undo = "Preview an undo\n  histfix undo --dry-run"
+    parser = argparse.ArgumentParser(
+        prog="histfix", epilog=f"{preview_replace}\n\n{preview_undo}", **help_options
+    )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     replace = commands.add_parser(
-        "replace", help="preview and replace history text", allow_abbrev=False
+        "replace",
+        help="preview and replace history text",
+        epilog=preview_replace,
+        **help_options,
     )
     replace.add_argument("--regex", action="store_true", help="use Python regex syntax")
     replace.add_argument("--ignore-case", action="store_true")
     replace.add_argument(
-        "--dry-run", action="store_true", help="preview without applying"
+        "--dry-run",
+        action="store_true",
+        help="preview without replacing or prompting",
     )
     replace.add_argument("find")
     replace.add_argument("replacement")
     undo = commands.add_parser(
-        "undo", help="undo the last replacement", allow_abbrev=False
+        "undo",
+        help="undo the last replacement",
+        epilog=preview_undo,
+        **help_options,
     )
-    undo.add_argument("--dry-run", action="store_true")
+    undo.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="preview without undoing or prompting",
+    )
     if not argv or argv == ["help"]:
         parser.print_help()
         return None
