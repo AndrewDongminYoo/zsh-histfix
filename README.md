@@ -65,6 +65,7 @@ histfix replace --regex 'gpt-6(?:\.\d+)?-(sol)' 'gpt-6.1-$1'
 histfix replace --ignore-case 'GPT-6-SOL' 'gpt-6.1-sol'
 histfix replace --dry-run 'gpt-6.1-astra' 'gpt-6-astra'
 histfix replace -- '--resumn' '--resume'
+histfix undo --dry-run
 histfix undo
 histfix --help
 ```
@@ -83,7 +84,8 @@ Apply these changes? [y/N]
 
 Preview numbers identify records in the file, not zsh event numbers.
 Enter `y` or `yes` to apply; any other answer or end-of-input cancels.
-`--dry-run` previews without prompting or replacing entries.
+`--dry-run` previews a replacement or undo without prompting or applying it.
+The [initial history flush](#history-and-undo) still runs before the preview.
 Direct calls starting with `histfix` or `noglob histfix` are excluded from replacement, including earlier searches.
 Commands are displayed as quoted strings so embedded newlines and terminal control characters are visible.
 History entries are never executed by this tool.
@@ -110,7 +112,7 @@ An empty find string or a replacement that empties an entire command is rejected
 
 ## History and undo
 
-The plugin operates on `$HISTFILE` and requires positive `HISTSIZE` and `SAVEHIST` values.
+Replacement and undo require interactive zsh with `$HISTFILE` set and positive `HISTSIZE` and `SAVEHIST` values.
 Replacement and undo work with and without `SHARE_HISTORY`, but the current shell is refreshed differently.
 
 It first exports unsaved commands with zsh's incremental history writer and appends them under a lock, including for a cancelled operation or `--dry-run`.
